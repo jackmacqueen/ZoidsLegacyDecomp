@@ -18,15 +18,18 @@ void UpdateFieldBg3ScanlineEvent(u8 synchronize_display) {
             hide_request = *(u8 *)FIELD_BG3_SCANLINE_HIDE_REQUEST_RAM;
             state_or_hide_request_address = (u8 *)FIELD_BG3_SCANLINE_HIDE_REQUEST_RAM;
             if (hide_request != 0) {
-                register volatile u16 *bg3_register asm("r1") = (volatile u16 *)0x0400000E;
-                *bg3_register = 0x1F0E;
+                volatile u16 *bg3_register = (volatile u16 *)0x0400000E;
+                u8 msg_open = *(u8 *)FIELD_MESSAGE_WINDOW_STATE_RAM;
+                *bg3_register = (msg_open != 0) ? 0x0300 : 0x1F0E;
                 if (synchronize_display == 0) {
                     bg3_register += 7;
-                    *bg3_register = gFieldCameraScrollOffsets[6] >> 8;
+                    *bg3_register = (msg_open != 0) ? 0 : (gFieldCameraScrollOffsets[6] >> 8);
                     bg3_register += 1;
-                    *bg3_register = gFieldCameraScrollOffsets[7] >> 8;
+                    *bg3_register = (msg_open != 0) ? 0 : (gFieldCameraScrollOffsets[7] >> 8);
                     bg3_register += 25;
-                    *bg3_register = *(volatile u16 *)FIELD_BLEND_CONTROL_SHADOW_RAM;
+                    *bg3_register = (msg_open != 0)
+                        ? (*(volatile u16 *)FIELD_BLEND_CONTROL_SHADOW_RAM & ~0x0808u)
+                        : *(volatile u16 *)FIELD_BLEND_CONTROL_SHADOW_RAM;
                     goto block_12;
                 }
                 goto block_13;

@@ -2,7 +2,7 @@
 #include "../event_script.h"
 #include "../../battle/battle_display.h"
 extern int StartBattleCameraTransition(int, int, int, int) asm("func_080BB224");
-extern int SeekEventCommand(int, int, int) asm("func_80A016C");
+extern int SeekEventCommand(int, int, int) asm("func_080A016C");
 
 int EventFocusBattleCameraOnUnit(u8 script_slot, u8 **cursor) asm("func_080A2EB0");
 

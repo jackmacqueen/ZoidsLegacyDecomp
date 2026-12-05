@@ -4,7 +4,7 @@
 extern int StartBattleCameraTransition(int camera_mode, int side_id,
     int unit_id, int immediate) asm("func_080BB224");
 extern int SeekEventCommand(int script_slot, int target_opcode,
-    int choice_id) asm("func_80A016C");
+    int choice_id) asm("func_080A016C");
 
 int EventSetBattleIntroCamera(u8 script_slot) asm("func_080A2F40");
 

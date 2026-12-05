@@ -8,6 +8,9 @@ s32 EventShowText(u8 script_slot, s32 *cursor) {
     u8 temp_r1;
     s32 one;
     *(s8 *)0x02030664 = (one = 1);
+    if (*(s32 *)0x02021690 == GAME_MODE_FIELD && (*(u8 *)0x020324B0 & 4)) {
+        *(volatile u16 *)0x0400000E = 0x0300;
+    }
     if ((*(s32 *)0x02021690 != GAME_MODE_BATTLE_SCENE) || (*(u8 *)0x02031748 != 0)) {
         u8 *p = (u8 *)0x02030666;
         temp_r1 = *p;

@@ -27,8 +27,13 @@ void UpdateFieldDisplay(void)
     UpdateFieldActors();
     if (gFieldMapState == 0 && (gFieldMapModeFlags & 4) != 0) {
         struct FieldBackgroundScrollOffsets *background_scroll = &gFieldCameraScrollOffsets;
-        background_scroll->bg3_x_fixed8 = background_scroll->bg0_x_fixed8;
-        background_scroll->bg3_y_fixed8 = background_scroll->bg0_y_fixed8;
+        if (*(u8 *)FIELD_MESSAGE_WINDOW_STATE_RAM != 0) {
+            background_scroll->bg3_x_fixed8 = 0;
+            background_scroll->bg3_y_fixed8 = 0;
+        } else {
+            background_scroll->bg3_x_fixed8 = background_scroll->bg0_x_fixed8;
+            background_scroll->bg3_y_fixed8 = background_scroll->bg0_y_fixed8;
+        }
     }
     StreamFieldBackgroundTilemaps();
     map_id = gFieldMapState;
@@ -83,9 +88,12 @@ after_scroll:
         }
         if (*display_flags_address != 0 && (u8)IsScreenTransitionComplete() == 0) {
             gBlendControlShadow = 0x1542;
-            if ((*display_flags_address & 4) != 0)
+            if ((*display_flags_address & 4) != 0 && *(u8 *)FIELD_MESSAGE_WINDOW_STATE_RAM == 0)
                 gBlendControlShadow |= 0x0808;
             gBlendAlphaShadow = 0x0C0A;
+        }
+        if (*(u8 *)FIELD_MESSAGE_WINDOW_STATE_RAM != 0) {
+            gBlendControlShadow &= ~0x0808u;
         }
         UpdateFieldMapDecorationSprites();
     } else if (map_id == 0x7D) {

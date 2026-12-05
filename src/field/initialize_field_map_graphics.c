@@ -2,6 +2,7 @@
 #include "field_display.h"
 
 M2C_UNK ClearTransferQueue() asm("func_080951E8");
+M2C_UNK DisableDisplayWindows() asm("func_0809534C");
 M2C_UNK InitializeWindowGraphics(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32) asm("func_08096FBC");
 M2C_UNK LoadCompressedPalette(s32, s32, M2C_UNK) asm("func_0809A1BC");
 s16 GetFieldBackgroundTile(u8, s16, s16) asm("func_0809D5F4");
@@ -67,6 +68,7 @@ void InitializeFieldMapGraphics(s32 map_id, s32 center_x_fixed8, s32 center_y_fi
     scroll_x_fixed8 = center_x_fixed8;
     scroll_y_fixed8 = center_y_fixed8;
     ClearTransferQueue();
+    DisableDisplayWindows();
     background_scroll_bytes = gFieldCameraScrollOffsets;
     InitializeWindowGraphics(3, 0, 0x100, 0xC0, 0x1C0, 3, 0xE, 0, 0x3E6, 0xF);
     map_definition_bytes = gFieldMapDefinitions;

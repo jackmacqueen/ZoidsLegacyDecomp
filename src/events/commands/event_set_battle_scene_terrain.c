@@ -2,7 +2,7 @@
 #include "../event_script.h"
 extern void DisableDisplayWindows(void) asm("func_0809534C");
 extern void StopTask(s32) asm("func_08092E0C");
-extern void SeekEventCommand(s32, s32, s32) asm("func_80A016C");
+extern void SeekEventCommand(s32, s32, s32) asm("func_080A016C");
 extern u8 gBattleSetup[];
 
 s32 EventSetBattleSceneTerrain(u8 script_slot, u8 **script_cursor) asm("func_080A3998");
