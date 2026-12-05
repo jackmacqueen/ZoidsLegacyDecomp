@@ -39,6 +39,8 @@ static inline void reject_selection(void)
     RunMenuScript(0x08003AA9);
 }
 
+s32 SelectBattleRecoveryItem(void) asm("func_080C598C");
+
 s32 SelectBattleRecoveryItem(void)
 {
     s32 message;
@@ -73,11 +75,9 @@ state_loop:
         state = BATTLE_ITEM_MENU_SELECT;
         goto state_loop;
     case BATTLE_ITEM_MENU_SELECT: {
-        register s32 *messages asm("r1");
+        u32 *messages = (u32 *)0x087EEE38;
 
         ClearWindow(2);
-        messages = (s32 *)0x087EEE38;
-        asm volatile("" : "+r"(messages));
         PrintWindowTextAt(messages[gRecoveryItemSelectionIds[menu_row]], 0, 2, 0, 0);
         RunMenuScript(0x080039E6);
         menu_column = D_0200A881;
@@ -132,14 +132,7 @@ select:
         s32 hp;
         s32 max_hp;
 
-        {
-            register struct BattleRecoveryTarget *record_base asm("r1") =
-                (struct BattleRecoveryTarget *)gBattleState;
-
-            record = (struct BattleRecoveryTarget *)(
-                unit_slot * sizeof(struct BattleRecoveryTarget) -
-                (0u - (u32)record_base));
-        }
+        record = (struct BattleRecoveryTarget *)(gBattleState + unit_slot * sizeof(struct BattleRecoveryTarget));
         hp = record->hp;
         max_hp = record->max_hp;
         if (hp == max_hp) {
@@ -169,14 +162,7 @@ select:
             s32 hp;
             s32 max_hp;
 
-            {
-                register struct BattleRecoveryTarget *record_base asm("r1") =
-                    (struct BattleRecoveryTarget *)gBattleState;
-
-                record = (struct BattleRecoveryTarget *)(
-                    unit_slot * sizeof(struct BattleRecoveryTarget) -
-                    (0u - (u32)record_base));
-            }
+            record = (struct BattleRecoveryTarget *)(gBattleState + unit_slot * sizeof(struct BattleRecoveryTarget));
             hp = record->hp;
             max_hp = record->max_hp;
             if (hp == max_hp) {

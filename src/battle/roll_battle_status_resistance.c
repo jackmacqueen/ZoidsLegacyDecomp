@@ -15,7 +15,7 @@ s32 RollBattleStatusResistance(u8 side, u8 unit_slot, u16 base_chance) {
     s32 flag_boost;
     u16 resistance_chance;
     void *pilot_record;
-    register s32 battle_state_address asm("r8");
+    uintptr_t battle_state_address;
 
     side_stride_units = side * 0x27;
     side_offset = side_stride_units << 7;

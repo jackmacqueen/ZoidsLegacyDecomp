@@ -2,48 +2,51 @@
 #include "../game/game_state.h"
 #include "event_script.h"
 
-extern void *gEventCommandHandlers[];
+extern u32 gEventCommandHandlers[];
 
 extern void DestroySprite(void *) asm("func_08094554");
 extern void RunMenuScript(s32) asm("func_08098BB4");
 extern void YieldTaskForUpdates(s32) asm("func_080ED17C");
 extern s32 CallFunctionR2(s32, void *, void *) asm("func_080ECD64");
 
+s32 gActiveEventScriptSlot = -1;
+u8 *gActiveEventScriptCursor = 0;
+
 void RunEventScripts(void)
 {
     *(u8 *)0x020316F7 = 0;
 
     {
-        register u32 script_slot asm("r6");
+        u32 script_slot;
 
 again:
         script_slot = 0;
 loop:
         {
-            register void **cursor asm("r5");
-            register u32 shifted_slot asm("r8");
-            register void **script_cursors asm("r1") = (void **)0x020314C4;
-            register u32 offset asm("r0");
-            register void **command_handlers asm("r2");
-            void *handler;
+            u32 *script_cursors = (u32 *)0x020314C4;
+            u32 *command_handlers = gEventCommandHandlers;
+            u32 handler_addr;
             u8 handler_result;
             u8 opcode;
 
-            offset = script_slot << 2;
-            cursor = (void **)((u8 *)script_cursors + offset);
-            if (*cursor != 0) {
-                shifted_slot = script_slot << 24;
+            if (script_cursors[script_slot] != 0) {
 retry:
-                command_handlers = gEventCommandHandlers;
-                asm volatile("" : "+r"(command_handlers));
-                opcode = *(u8 *)*cursor;
-                handler = command_handlers[opcode];
+                gActiveEventScriptSlot = (s32)script_slot;
+                gActiveEventScriptCursor = (u8 *)(uintptr_t)script_cursors[script_slot];
+                opcode = *gActiveEventScriptCursor;
+                handler_addr = command_handlers[opcode];
                 if (opcode == EVENT_CHANGE_MAP) {
-                    CallFunctionR2(shifted_slot >> 24, cursor, handler);
+                    CallFunctionR2((s32)script_slot, &gActiveEventScriptCursor, (void *)(uintptr_t)handler_addr);
+                    script_cursors[script_slot] = (u32)(uintptr_t)gActiveEventScriptCursor;
+                    gActiveEventScriptSlot = -1;
+                    gActiveEventScriptCursor = 0;
                     return;
                 }
-                handler_result = CallFunctionR2(shifted_slot >> 24, cursor, handler);
-                opcode = *(u8 *)*cursor;
+                handler_result = (u8)CallFunctionR2((s32)script_slot, &gActiveEventScriptCursor, (void *)(uintptr_t)handler_addr);
+                script_cursors[script_slot] = (u32)(uintptr_t)gActiveEventScriptCursor;
+                gActiveEventScriptSlot = -1;
+                gActiveEventScriptCursor = 0;
+                opcode = (script_cursors[script_slot] != 0) ? *(u8 *)(uintptr_t)script_cursors[script_slot] : 0;
                 if (opcode == EVENT_END || opcode == EVENT_RESTART ||
                     (opcode == 0xC && *(u8 *)0x020316F6 != 0) ||
                     opcode == EVENT_WAIT_FRAMES || opcode == 0x35 || opcode == EVENT_ITEM_SHOP ||
@@ -51,9 +54,9 @@ retry:
                     opcode == 0x85 || opcode == 0x8E || opcode == 0x90 ||
                     opcode == 0x84) {
                     if (*(s32 *)0x02021690 != GAME_MODE_BATTLE_SCENE) {
-                        register void **object asm("r4") = (void **)0x02031744;
+                        u32 *object = (u32 *)0x02031744;
                         if (*object != 0) {
-                            DestroySprite(*object);
+                            DestroySprite((void *)(uintptr_t)*object);
                             *object = 0;
                         }
                         {

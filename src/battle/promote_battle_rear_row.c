@@ -22,7 +22,7 @@ struct BattleRearRowPromotionFrame {
     u32 next_rear_unit_slot;
     union {
         u32 destination_sprite_byte_offset;
-        u32 motion_flag_address;
+        uintptr_t motion_flag_address;
     } scratch;
 };
 
@@ -90,7 +90,7 @@ promote_rear_unit:
                     register u32 front_unit_slot_seed asm("r2");
                     register u32 player_side_check asm("r4");
                     register u32 side_unit_record_offset asm("r5");
-                    register u32 rear_unit_record_address asm("r6");
+                    register u32 rear_unit_record_offset asm("r6");
                     register u32 rear_slot_times_four asm("r4");
                     register u32 rear_sprite_byte_offset asm("r8");
 
@@ -102,45 +102,22 @@ promote_rear_unit:
                     asm volatile("" : "+r"(player_side_check));
 
                     if (player_side_check == 0) {
-                        register u8 *base asm("r0") = (u8 *)(0x02034B4C + BATTLE_COMBINATION_OFFSET(current_unit_original_party_slots));
-                        register u8 *source_byte asm("r2");
-                        register u32 value asm("r0");
+                        u8 *base = (u8 *)(0x02034B4C + BATTLE_COMBINATION_OFFSET(current_unit_original_party_slots));
+                        u8 *source_byte = base + unit_slot;
+                        u8 *destination_byte = base + front_unit_slot;
+                        u8 tmp = *source_byte;
 
-                        source_byte = (u8 *)(unit_slot + (u32)base);
-                        asm volatile("ldrb %0, [%1]"
-                                     : "=r"(value)
-                                     : "r"(source_byte));
-                        {
-                            register u8 *temporary asm("r1") =
-                                (u8 *)0x02033EB4;
-
-                            *temporary = value;
-                        }
-                        {
-                            register u8 *destination_byte asm("r1") =
-                                (u8 *)(0x02034B4C + BATTLE_COMBINATION_OFFSET(current_unit_original_party_slots));
-
-                            asm volatile("add %0, %1"
-                                         : "+r"(destination_byte)
-                                         : "r"(front_unit_slot));
-                            value = *destination_byte;
-                            *source_byte = value;
-                            {
-                                register u8 *temporary asm("r2") =
-                                    (u8 *)0x02033EB4;
-
-                                value = *temporary;
-                            }
-                            *destination_byte = value;
-                        }
+                        *(u8 *)0x02033EB4 = tmp;
+                        *source_byte = *destination_byte;
+                        *destination_byte = *(u8 *)0x02033EB4;
                     }
 
                     rear_slot_times_four = unit_slot << 2;
                     rear_sprite_byte_offset = rear_slot_times_four;
-                    rear_unit_record_address = rear_slot_times_four + unit_slot;
-                    rear_unit_record_address <<= 3;
-                    rear_unit_record_address -= unit_slot;
-                    rear_unit_record_address <<= 4;
+                    rear_unit_record_offset = rear_slot_times_four + unit_slot;
+                    rear_unit_record_offset <<= 3;
+                    rear_unit_record_offset -= unit_slot;
+                    rear_unit_record_offset <<= 4;
                     {
                         register u32 current_side asm("r0") = side;
 
@@ -150,155 +127,70 @@ promote_rear_unit:
                         side_unit_record_offset -= current_side;
                         side_unit_record_offset <<= 7;
                     }
-                    rear_unit_record_address += side_unit_record_offset;
+                    rear_unit_record_offset += side_unit_record_offset;
                     {
-                        register u32 base asm("r1") = 0x02034B4C;
-
-                        asm volatile("" : "+r"(base));
-                        rear_unit_record_address += base;
-                    }
-                    {
-                        register void *record_swap_destination asm("r0") = gBattleUnitRecordSwapScratch;
-                        register const void *rear_record_source asm("r1") =
-                            (const void *)rear_unit_record_address;
-                        register u32 size asm("r2") = 156;
-
-                        size <<= 2;
-                        CopyBytes(record_swap_destination, rear_record_source, size);
-                    }
-                    {
-                        register u32 front_slot_carrier asm("r2") = front_unit_slot;
-                        register u32 front_sprite_byte_offset asm("r3") =
-                            front_slot_carrier << 2;
-                        register u32 front_unit_record_address asm("r4");
-
-                        front_unit_record_address = front_sprite_byte_offset + front_slot_carrier;
-                        front_unit_record_address <<= 3;
-                        front_unit_record_address -= front_slot_carrier;
-                        front_unit_record_address <<= 4;
-                        front_unit_record_address += side_unit_record_offset;
+                        u8 *rear_unit_record_ptr = (u8 *)0x02034B4C + rear_unit_record_offset;
+                        CopyBytes(gBattleUnitRecordSwapScratch, rear_unit_record_ptr, 156 << 2);
                         {
-                            register u32 base asm("r0") = 0x02034B4C;
+                            u32 front_slot_carrier = front_unit_slot;
+                            u32 front_sprite_byte_offset = front_slot_carrier << 2;
+                            u32 front_unit_record_offset = front_sprite_byte_offset + front_slot_carrier;
+                            u8 *front_unit_record_ptr;
 
-                            front_unit_record_address += base;
-                        }
-                        {
-                            register void *rear_record_destination asm("r0") =
-                                (void *)rear_unit_record_address;
-                            register const void *front_record_source asm("r1") =
-                                (const void *)front_unit_record_address;
-                            register u32 size asm("r2") = 156;
-
-                            size <<= 2;
+                            front_unit_record_offset <<= 3;
+                            front_unit_record_offset -= front_slot_carrier;
+                            front_unit_record_offset <<= 4;
+                            front_unit_record_offset += side_unit_record_offset;
+                            front_unit_record_ptr = (u8 *)0x02034B4C + front_unit_record_offset;
                             frame.scratch.destination_sprite_byte_offset = front_sprite_byte_offset;
-                            CopyBytes(rear_record_destination, front_record_source, size);
-                        }
-                        {
-                            register void *front_record_destination asm("r0") =
-                                (void *)front_unit_record_address;
-                            register const void *record_swap_source asm("r1") =
-                                gBattleUnitRecordSwapScratch;
-                            register u32 size asm("r2") = 156;
-
-                            size <<= 2;
-                            CopyBytes(front_record_destination, record_swap_source, size);
+                            CopyBytes(rear_unit_record_ptr, front_unit_record_ptr, 156 << 2);
+                            CopyBytes(front_unit_record_ptr, gBattleUnitRecordSwapScratch, 156 << 2);
                         }
 
                         {
-                            register u32 *base asm("r1") = gBattleUnitSprites;
-                            register u32 slot_offset asm("r2") = frame.side_sprite_byte_offset;
-                            register u32 *first asm("r2");
-                            register u32 second_offset asm("r3");
-                            register u32 *temporary asm("r4");
+                            u8 *base = (u8 *)gBattleUnitSprites;
+                            u32 slot_offset = frame.side_sprite_byte_offset;
+                            u32 *first;
+                            u32 *second;
+                            u32 second_offset;
 
                             rear_sprite_byte_offset += slot_offset;
-                            {
-                                register u32 offset_view asm("r4") =
-                                    rear_sprite_byte_offset;
-
-                                asm volatile("" : "+r"(offset_view));
-                                first = (u32 *)((u32)offset_view +
-                                                (u32)base);
-                            }
-                            {
-                                register u32 value asm("r0") = *first;
-
-                                temporary = &gBattleUnitSpriteSwapScratch;
-                                *temporary = value;
-                            }
-                            second_offset = frame.scratch.destination_sprite_byte_offset;
-                            {
-                                register u32 local_offset asm("r0") = frame.side_sprite_byte_offset;
-
-                                second_offset += local_offset;
-                            }
-                            base = (u32 *)((u32)second_offset + (u32)base);
-                            *first = *base;
-                            *base = *temporary;
+                            first = (u32 *)(base + rear_sprite_byte_offset);
+                            gBattleUnitSpriteSwapScratch = *first;
+                            second_offset = frame.scratch.destination_sprite_byte_offset + frame.side_sprite_byte_offset;
+                            second = (u32 *)(base + second_offset);
+                            *first = *second;
+                            *second = gBattleUnitSpriteSwapScratch;
 
                             {
-                                register u32 *temporary asm("r2") =
-                                    &gBattleGaugeSpriteSwapScratch;
-                                register u32 *second_base asm("r1") =
-                                    gBattleUnitGaugeSprites;
-                                register u32 *first_view asm("r4");
-                                register u32 value asm("r0");
+                                u8 *second_base = (u8 *)gBattleUnitGaugeSprites;
+                                u32 *first_view = (u32 *)(second_base + rear_sprite_byte_offset);
+                                u32 *second_view = (u32 *)(second_base + second_offset);
 
-                                rear_sprite_byte_offset += (u32)second_base;
-                                asm volatile("" : "+r"(rear_sprite_byte_offset));
-                                first_view = (u32 *)rear_sprite_byte_offset;
-                                value = *first_view;
-                                *temporary = value;
-                                second_offset += (u32)second_base;
-                                value = *(u32 *)second_offset;
-                                *first_view = value;
-                                value = *temporary;
-                                *(u32 *)second_offset = value;
+                                gBattleGaugeSpriteSwapScratch = *first_view;
+                                *first_view = *second_view;
+                                *second_view = gBattleGaugeSpriteSwapScratch;
                             }
                         }
                     }
 
                     if (frame.remap_turn_order != 0) {
-                        register u32 scan asm("r4") = 0;
-                        register u8 *first asm("r3") = (u8 *)(0x02034B4C + BATTLE_TURN_ORDER_OFFSET(entries[0].side));
-                        register u8 *second asm("r5") = first + 1;
-                        register u32 replacement asm("r1") = front_unit_slot;
+                        u32 scan = 0;
+                        u8 *first = (u8 *)(0x02034B4C + BATTLE_TURN_ORDER_OFFSET(entries[0].side));
+                        u8 *second = first + 1;
 
                         do {
-                            register u8 *offset asm("r2") =
-                                (u8 *)(scan << 1);
-                            register u8 *probe asm("r0") = offset;
-
-                            probe += (u32)first;
-                            if (*probe == side) {
-                                offset += (u32)second;
-                                if (*offset == unit_slot) {
-                                    *offset = replacement;
-                                }
+                            u32 off = scan << 1;
+                            if (first[off] == side && second[off] == unit_slot) {
+                                second[off] = (u8)front_unit_slot;
                             }
-                            {
-                                register u32 next asm("r0") = scan + 1;
-
-                                next <<= 24;
-                                scan = next >> 24;
-                            }
+                            scan = (u8)(scan + 1);
                         } while (scan <= BATTLE_TURN_ORDER_ENTRY_COUNT - 1);
                     }
                     {
-                        register u8 *address asm("r1");
-
-                        {
-                            register u8 *base asm("r0") = gBattleUnitSpriteMotionStates;
-                            register u32 offset asm("r2") = frame.rear_motion_byte_offset;
-
-                            address = (u8 *)(unit_slot + offset);
-                            address += (u32)base;
-                        }
-                        {
-                            register u32 one asm("r0") = 1;
-
-                            *address = one;
-                        }
+                        u8 *base = gBattleUnitSpriteMotionStates;
+                        u32 offset = frame.rear_motion_byte_offset;
+                        base[unit_slot + offset] = 1;
                     }
                 }
 next_rear_unit:
@@ -316,74 +208,33 @@ next_rear_unit:
 wait_for_promoted_units:
 
             {
-                register u32 *states asm("r5");
-                register u8 *flags asm("r4");
-                register u32 *state asm("r6");
-                register u8 *flag asm("r3");
-                register u32 base_index asm("r1");
-
-                states = gBattleUnitSprites;
-                base_index = frame.side_times_two;
-                base_index += side;
-                flags = gBattleUnitSpriteMotionStates;
-                {
-                    register u32 flag_offset asm("r0") = base_index << 1;
-
-                    flag = (u8 *)(flag_offset + (u32)flags);
-                }
-                base_index <<= 3;
-                state = (u32 *)(base_index + (u32)states);
+                u8 *states = (u8 *)gBattleUnitSprites;
+                u8 *flags = gBattleUnitSpriteMotionStates;
+                u32 base_index = frame.side_times_two + side;
+                u8 *flag = flags + (base_index << 1);
+                u32 *state = (u32 *)(states + (base_index << 3));
 
 wait_for_row_motion:
-                {
-                    register u32 one asm("r0") = 1;
-
-                    frame.scratch.motion_flag_address = (u32)flag;
-                    YieldTaskForUpdates(one);
-                }
+                frame.scratch.motion_flag_address = (uintptr_t)flag;
+                YieldTaskForUpdates(1);
                 unit_slot = 0;
-                {
-                    register u32 value asm("r0") = *state;
-
-                    flag = (u8 *)frame.scratch.motion_flag_address;
-                    if (value == 0) {
-                        goto find_moving_front_unit;
-                    }
-                    value = *flag;
-                    if (value != 0) {
-                        goto front_unit_motion_found;
-                    }
+                flag = (u8 *)frame.scratch.motion_flag_address;
+                if (*state != 0 && *flag != 0) {
+                    goto front_unit_motion_found;
                 }
 
 find_moving_front_unit:
-                {
-                    register u32 next asm("r0") = unit_slot + 1;
-
-                    next <<= 24;
-                    unit_slot = next >> 24;
-                }
+                unit_slot = (u8)(unit_slot + 1);
                 if (unit_slot > BATTLE_ACTIVE_UNIT_COUNT / 2 - 1) {
                     goto next_battle_side;
                 }
                 {
-                    register u32 state_offset asm("r0") = unit_slot << 2;
-                    register u32 current_base asm("r2") = frame.side_times_two;
-                    register u32 scaled_base asm("r1");
-                    register u32 value asm("r0");
-
-                    current_base += side;
-                    scaled_base = current_base << 3;
-                    state_offset += scaled_base;
-                    state_offset += (u32)states;
-                    value = *(u32 *)state_offset;
+                    u32 current_base = frame.side_times_two + side;
+                    u32 value = *(u32 *)(states + (current_base << 3) + (unit_slot << 2));
                     if (value == 0) {
                         goto find_moving_front_unit;
                     }
-                    value = current_base << 1;
-                    value = unit_slot + value;
-                    value += (u32)flags;
-                    value = *(u8 *)value;
-                    if (value == 0) {
+                    if (flags[(current_base << 1) + unit_slot] == 0) {
                         goto find_moving_front_unit;
                     }
                 }

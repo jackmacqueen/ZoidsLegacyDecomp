@@ -9,8 +9,8 @@ void ResetBattleEffectDisplayQueue(void) {
     u8 effect_slot;
     s32 unit_offset;
     s32 unit_offset_copy;
-    s32 unit_queue_address;
-    s32 effect_record_address;
+    uintptr_t unit_queue_address;
+    uintptr_t effect_record_address;
     s32 next_unit_slot;
     register s32 side_queue_stride asm("r10");
     register s32 applied_kind_flags_offset asm("r9");

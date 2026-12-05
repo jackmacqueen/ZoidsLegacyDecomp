@@ -4,6 +4,8 @@
 extern void QueueBattleEffectDisplay(u8, u8, s32, s32, s32, s32, s32, s32, s32, s32) asm("func_080BE9D8");
 extern void ApplyRecoveryItem(u8, void *, u8, u8) asm("func_080E66C8");
 
+void UseBattleRecoveryItem(s32 recovery_kind_arg, s32 side_arg, s32 unit_slot_arg) asm("func_080C5C00");
+
 void UseBattleRecoveryItem(s32 recovery_kind_arg, s32 side_arg, s32 unit_slot_arg) {
     s32 side_offset;
     s32 unit_offset;
@@ -21,8 +23,7 @@ void UseBattleRecoveryItem(s32 recovery_kind_arg, s32 side_arg, s32 unit_slot_ar
     unit_slot = (u32)unit_slot_arg >> 24;
     side_offset = side * 0x1380;
     unit_offset = unit_slot * 0x270;
-    unit_offset += 0x02034B4C;
-    unit = (void *)(side_offset + unit_offset);
+    unit = (void *)((uintptr_t)0x02034B4C + side_offset + unit_offset);
     temp_r0 = recovery_kind - 1;
     switch (temp_r0) {
     case 0:

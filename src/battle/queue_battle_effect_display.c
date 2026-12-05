@@ -8,34 +8,13 @@ M2C_UNK jtbl_080BEAC8();                            /* static */
 M2C_UNK jtbl_080BECC8();                            /* static */
 
 #define RUN_LOOKUP(field_offset) do {                                      \
-    register s32 call_value asm("r0") = (s16)var_r6;                       \
-    register u8 *case_base asm("r3") = gBattleState;                         \
-    register s32 case_col asm("r2") = temp_r7 * 0x270;                     \
-    register s32 row_seed asm("r6") = temp_r0;                             \
-    register s32 case_row asm("r1") = (row_seed * 4) + temp_r0;            \
-    asm volatile("" : "+r"(call_value), "+r"(case_base),                 \
-                 "+r"(case_col), "+r"(row_seed), "+r"(case_row));       \
-    case_row = ((case_row * 8) - row_seed) * 0x80;                          \
-    case_col += case_row;                                                   \
-    case_col += (s32)case_base;                                             \
-    case_col += (field_offset);                                             \
-    var_r6 = ScaleByPercent(call_value, *(s16 *)case_col + 0x64);            \
+    s16 *lookup_addr = (s16 *)(gBattleState + temp_r0 * 0x1380 + temp_r7 * 0x270 + (field_offset)); \
+    var_r6 = ScaleByPercent((s16)var_r6, *lookup_addr + 0x64);              \
 } while (0)
 
 #define BUILD_LOOKUP2(field_offset) do {                                   \
-    register s32 call_value asm("r0") = (s16)var_r6;                       \
-    register u8 *case_base asm("r3") = gBattleState;                         \
-    register s32 case_col asm("r2") = temp_r7 * 0x270;                     \
-    register s32 row_seed asm("r6") = temp_r0;                             \
-    register s32 case_row asm("r1") = (row_seed * 4) + temp_r0;            \
-    asm volatile("" : "+r"(call_value), "+r"(case_base),                 \
-                 "+r"(case_col), "+r"(row_seed), "+r"(case_row));       \
-    case_row = ((case_row * 8) - row_seed) * 0x80;                          \
-    case_col += case_row;                                                   \
-    case_col += (s32)case_base;                                             \
-    case_col += (field_offset);                                             \
-    lookup2_value = call_value;                                             \
-    lookup2_address = (s16 *)case_col;                                      \
+    lookup2_value = (s16)var_r6;                                            \
+    lookup2_address = (s16 *)(gBattleState + temp_r0 * 0x1380 + temp_r7 * 0x270 + (field_offset)); \
     goto block_30;                                                          \
 } while (0)
 
@@ -47,7 +26,7 @@ void QueueBattleEffectDisplay(s32 side_arg, s32 unit_slot_arg, s32 equipment_slo
     volatile s32 sp4;
     s32 sp8;
     s32 spC;
-    s32 temp_r2;
+    uintptr_t temp_r2;
     s32 var_r0_2;
     s32 var_r7;
     s32 lookup2_value;
@@ -88,26 +67,13 @@ void QueueBattleEffectDisplay(s32 side_arg, s32 unit_slot_arg, s32 equipment_slo
         temp_r1 = (u16)normalized9;
     }
     var_r3 = 0;
-    {
-        register s32 initial_row asm("r2") = temp_r0 * 0x1218;
-        register s32 initial_col asm("r0") = temp_r7 * 0x304;
-        register s32 initial_base asm("r1") = 0x0203C774;
-        asm volatile("" : "+r"(initial_row), "+r"(initial_col),
-                     "+r"(initial_base));
-        initial_col += initial_base;
-        temp_r2 = initial_row + initial_col;
-    }
-    var_r4 = temp_r2 + 4;
+    temp_r2 = (uintptr_t)0x0203C774 + temp_r0 * 0x1218 + temp_r7 * 0x304;
+    var_r4 = (void *)(temp_r2 + 4);
     goto loop_test;
 loop_next:
     var_r3 += 1;
     if ((u32) var_r3 <= 0x1FU) {
-        var_r4 = temp_r2 + ({
-            register s32 record_offset asm("r0") = var_r3 * 0xC;
-            asm volatile("" : "+r"(record_offset));
-            record_offset += 4;
-            record_offset;
-        });
+        var_r4 = (void *)(temp_r2 + var_r3 * 0xC + 4);
 loop_test:
         if (M2C_FIELD(var_r4, u16 *, 4) != 0) {
             goto loop_next;
@@ -116,23 +82,7 @@ loop_test:
     if (var_r3 == 0x20) {
         return;
     }
-    {
-        register u8 *status_base asm("r2") = gBattleState;
-        register s32 status_col asm("r0") = temp_r7 * 0x304;
-        register s32 status_factor asm("r1") = 0x1218;
-        register s32 status_row asm("r3") = temp_r0;
-        asm volatile("" : "+r"(status_base), "+r"(status_col),
-                     "+r"(status_factor), "+r"(status_row));
-        asm volatile("mul %0, %1" : "+l"(status_row) : "l"(status_factor) : "cc");
-        status_factor = status_row;
-        asm volatile("" : "+r"(status_factor));
-        status_col += status_factor;
-        status_col += (s32)status_base;
-        status_factor = 0x7C28;
-        asm volatile("" : "+r"(status_factor));
-        status_col += status_factor;
-        temp_r0_2 = (void *)status_col;
-    }
+    temp_r0_2 = gBattleState + 0x7C28 + temp_r0 * 0x1218 + temp_r7 * 0x304;
     {
         register u32 status_value asm("r2") = M2C_FIELD(temp_r0_2, u16 *, 0);
         register u32 status_one asm("r1") = 1;
@@ -201,10 +151,7 @@ block_31:;
 block_45:
             M2C_FIELD(var_r4, u16 *, 8) = var_r0;
         } else {
-            asm volatile("" : : "g"(spC));
-            asm volatile("mov r6, sp\n\tldrh r6, [r6, #12]\n\t"
-                         "strh r6, [r4, #8]");
-            asm volatile("");
+            M2C_FIELD(var_r4, u16 *, 8) = (u16)spC;
         }
         break;
     case 8:                                         /* switch 3 */
@@ -295,3 +242,5 @@ block_43:
     }
     M2C_FIELD(var_r4, s32 *, 0) = condition_flags;
 }
+
+void func_080BE9D8(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32) __attribute__((alias("QueueBattleEffectDisplay")));

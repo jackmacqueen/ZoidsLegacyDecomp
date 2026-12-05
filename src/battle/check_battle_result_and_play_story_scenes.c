@@ -2,8 +2,6 @@
 #include "battle.h"
 
 s32 CreateSprite(M2C_UNK, M2C_UNK, s32, s32, s32, s32, s32, s32, s32) asm("func_08094484"); /* extern */
-asm(".set func_08094484_4, func_08094484");
-s32 CreateSprite_4(M2C_UNK, M2C_UNK, s32, s32) asm("func_08094484_4");       /* extern */
 M2C_UNK DestroySprite(s32) asm("func_08094554");                         /* extern */
 M2C_UNK RunMenuScript(M2C_UNK) asm("func_08098BB4");                     /* extern */
 M2C_UNK QueuePilotPortraitGraphics(s32, s32, s32, s32, s32, s32) asm("func_0809A9C8"); /* extern */
@@ -90,7 +88,7 @@ u8 CheckBattleResultAndPlayStoryScenes(void) {
         unit_slot_or_side = 0;
         enemy_scan_state_base = (u8 *)0x02034B4C;
         do {
-            leviathe_enemy_slot_base = (void *)((unit_slot_or_side * (s32)sizeof(struct BattleUnit)) - (0U - (u32)enemy_scan_state_base));
+            leviathe_enemy_slot_base = enemy_scan_state_base + unit_slot_or_side * sizeof(struct BattleUnit);
             if (((u32) (u8) (M2C_FIELD(leviathe_enemy_slot_base, u8 *, (s32)sizeof(struct BattleSide) + BATTLE_UNIT_OFFSET(pilot_id)) - BATTLE_STORY_LEVIATHE) <= BATTLE_STORY_LEVIATHE_VARIANT - BATTLE_STORY_LEVIATHE) && ((s32) M2C_FIELD(leviathe_enemy_slot_base, s16 *, (s32)sizeof(struct BattleSide) + BATTLE_UNIT_OFFSET(hp)) < (s32) M2C_FIELD(leviathe_enemy_slot_base, s16 *, (s32)sizeof(struct BattleSide) + BATTLE_UNIT_OFFSET(max_hp)))) {
                 goto end_scripted_battle;
             }
@@ -102,7 +100,7 @@ u8 CheckBattleResultAndPlayStoryScenes(void) {
         enemy_scan_state_base = (u8 *)0x02034B4C;
 loop_10:
         gard_end_record_offset = unit_slot_or_side * (s32)sizeof(struct BattleUnit);
-        gard_end_record = (u8 *)(gard_end_record_offset - (0U - (u32)enemy_scan_state_base));
+        gard_end_record = enemy_scan_state_base + gard_end_record_offset;
         gard_end_pilot_id = M2C_FIELD(gard_end_record, u8 *, (s32)sizeof(struct BattleSide) + BATTLE_UNIT_OFFSET(pilot_id));
         if ((gard_end_pilot_id == BATTLE_STORY_GARD) || (gard_end_pilot_id == BATTLE_STORY_GARD_VARIANT)) {
             gard_end_health_address = gard_end_record + (s32)sizeof(struct BattleSide) + BATTLE_UNIT_OFFSET(hp);
@@ -116,14 +114,6 @@ loop_10:
             }
         }
         unit_slot_or_side += 1;
-        asm volatile(
-            ".macro bls target\n\t"
-            ".purgem bls\n\t"
-            "bls .L14\n\t"
-            ".endm\n\t"
-            ".macro b target\n\t"
-            ".purgem b\n\t"
-            ".endm");
         if ((u32) unit_slot_or_side > BATTLE_ACTIVE_UNIT_COUNT - 1) {
             goto check_empty_sides;
         }
@@ -132,7 +122,7 @@ loop_10:
         unit_slot_or_side = 0;
         gard_end_scene_record_base = (u8 *)0x02034B4C;
         do {
-            gard_end_scene_enemy_slot_base = (void *)((unit_slot_or_side * (s32)sizeof(struct BattleUnit)) - (0U - (u32)gard_end_scene_record_base));
+            gard_end_scene_enemy_slot_base = gard_end_scene_record_base + unit_slot_or_side * sizeof(struct BattleUnit);
             gard_end_scene_pilot_id = M2C_FIELD(gard_end_scene_enemy_slot_base, u8 *, (s32)sizeof(struct BattleSide) + BATTLE_UNIT_OFFSET(pilot_id));
             if ((gard_end_scene_pilot_id == BATTLE_STORY_GARD) || (gard_end_scene_pilot_id == BATTLE_STORY_GARD_VARIANT)) {
                 gard_end_scene_health_address = gard_end_scene_enemy_slot_base + (s32)sizeof(struct BattleSide) + BATTLE_UNIT_OFFSET(hp);
@@ -162,7 +152,7 @@ loop_27:
                 register u32 gard_scene_record_offset asm("r0");
 
                 gard_scene_record_offset = unit_slot_or_side * (s32)sizeof(struct BattleUnit);
-                gard_scene_record = (u8 *)(gard_scene_record_offset - (0U - (u32)gard_scene_record_base));
+                gard_scene_record = gard_scene_record_base + gard_scene_record_offset;
             }
             gard_scene_pilot_id = M2C_FIELD(gard_scene_record, u8 *, (s32)sizeof(struct BattleSide) + BATTLE_UNIT_OFFSET(pilot_id));
             if ((gard_scene_pilot_id != BATTLE_STORY_GARD) && (gard_scene_pilot_id != BATTLE_STORY_GARD_VARIANT)) {
@@ -177,12 +167,8 @@ loop_27:
                 if (gard_scene_hp >= gard_scene_half_max_hp) {
 
                 } else {
-                    gard_scene_outgoing_arguments[0] = 0x68;
-                    gard_scene_outgoing_arguments[1] = gard_portrait_tile_offset;
-                    gard_scene_outgoing_arguments[2] = gard_portrait_palette_bank;
-                    gard_scene_outgoing_arguments[3] = 8;
-                    gard_scene_outgoing_arguments[4] = 0;
-                    gard_scene_sprite = CreateSprite_4(0x08359850, 0x0835985C, 0, 8);
+                    gard_scene_sprite = CreateSprite(0x08359850, 0x0835985C, 0, 8,
+                                                     0x68, gard_portrait_tile_offset, gard_portrait_palette_bank, 8, 0);
                     RunMenuScript(0x08017BD3);
                     QueuePilotPortraitGraphics(0x46, 0, 0, gard_portrait_tile_offset, gard_portrait_palette_bank, gard_portrait_graphics_buffer);
                     RunMenuScript(0x08017BEC);
@@ -235,13 +221,7 @@ loop_38:
             bit_first_damage_scene_played = BATTLE_STORY_BIT_FIRST_DAMAGE_SCENE & gBattleStorySetup[BATTLE_STORY_SETUP_OFFSET(played_scene_flags)];
             if (bit_first_damage_scene_played != 0) {
 
-            } else if (({
-                bit_first_damage_state = (u8 *)0x02034B4C;
-                bit_first_damage_offset = BATTLE_STORY_DAMAGE_OFFSET(bit_damage_taken);
-                asm volatile(".include \"src/unnamed/sub_080C682C_fix_score2.inc\""
-                    : "+r"(bit_first_damage_state), "+r"(bit_first_damage_offset));
-                *(s16 *)(bit_first_damage_state + bit_first_damage_offset);
-            }) == 0) {
+            } else if (*(s16 *)((u8 *)0x02034B4C + BATTLE_STORY_DAMAGE_OFFSET(bit_damage_taken)) == 0) {
 
             } else {
                 bit_first_damage_scene_sprite = CreateSprite(0x08359850, 0x0835985C, 0, 8, 0x68, 0x3C2, 0xD, 8, (s32) bit_first_damage_scene_played);
@@ -279,13 +259,7 @@ loop_38:
             bit_damage_200_scene_played = BATTLE_STORY_BIT_DAMAGE_200_SCENE & gBattleStorySetup[BATTLE_STORY_SETUP_OFFSET(played_scene_flags)];
             if (bit_damage_200_scene_played != 0) {
 
-            } else if ((s32) ({
-                bit_damage_200_state = (u8 *)0x02034B4C;
-                bit_damage_200_offset = BATTLE_STORY_DAMAGE_OFFSET(bit_damage_taken);
-                asm volatile(".include \"src/unnamed/sub_080C682C_fix_score4.inc\""
-                    : "+r"(bit_damage_200_state), "+r"(bit_damage_200_offset));
-                *(s16 *)(bit_damage_200_state + bit_damage_200_offset);
-            }) <= BATTLE_STORY_DAMAGE_THRESHOLD - 1) {
+            } else if ((s32)*(s16 *)((u8 *)0x02034B4C + BATTLE_STORY_DAMAGE_OFFSET(bit_damage_taken)) <= BATTLE_STORY_DAMAGE_THRESHOLD - 1) {
 
             } else {
                 bit_damage_200_scene_sprite = CreateSprite(0x08359850, 0x0835985C, 0, 8, 0x68, 0x3C2, 0xD, 8, (s32) bit_damage_200_scene_played);
@@ -377,7 +351,7 @@ loop_68:
         bit_vs_stoller_state_or_player_record = (u8 *)0x02034B4C;
         bit_vs_stoller_damage_offset = BATTLE_STORY_DAMAGE_OFFSET(bit_damage_taken);
         if ((s32) *(s16 *)(bit_vs_stoller_state_or_player_record + bit_vs_stoller_damage_offset) <= BATTLE_STORY_DAMAGE_THRESHOLD - 1) {
-            bit_vs_stoller_state_or_player_record = (u8 *)((bit_vs_stoller_player_slot * (s32)sizeof(struct BattleUnit)) - (0U - (u32)bit_vs_stoller_state_or_player_record));
+            bit_vs_stoller_state_or_player_record = bit_vs_stoller_state_or_player_record + bit_vs_stoller_player_slot * sizeof(struct BattleUnit);
             bit_player_slot_base = bit_vs_stoller_state_or_player_record;
             if (M2C_FIELD(bit_player_slot_base, s16 *, BATTLE_UNIT_OFFSET(hp)) != 1) {
                 if (M2C_FIELD(bit_player_slot_base, s16 *, (s32)sizeof(struct BattleSide) + BATTLE_UNIT_OFFSET(hp)) != 1) {
@@ -402,7 +376,7 @@ end_scripted_battle:
         unit_slot_or_side = 0;
         gard_one_hp_record_base = (u8 *)0x02034B4C;
 loop_90:
-        gard_one_hp_enemy_slot_base = (void *)((unit_slot_or_side * (s32)sizeof(struct BattleUnit)) - (0U - (u32)gard_one_hp_record_base));
+        gard_one_hp_enemy_slot_base = gard_one_hp_record_base + unit_slot_or_side * sizeof(struct BattleUnit);
         gard_one_hp_pilot_id = M2C_FIELD(gard_one_hp_enemy_slot_base, u8 *, (s32)sizeof(struct BattleSide) + BATTLE_UNIT_OFFSET(pilot_id));
         if (((gard_one_hp_pilot_id != BATTLE_STORY_GARD) && (gard_one_hp_pilot_id != BATTLE_STORY_GARD_VARIANT)) || (M2C_FIELD(gard_one_hp_enemy_slot_base, s16 *, (s32)sizeof(struct BattleSide) + BATTLE_UNIT_OFFSET(hp)) != 1)) {
             unit_slot_or_side += 1;
