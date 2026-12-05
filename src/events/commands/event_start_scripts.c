@@ -45,26 +45,26 @@ s32 EventStartScripts(s32 script_slot, void **cursor)
 
             if (slot != 70) {
                 u32 offset = slot << 2;
-                register u32 primary_base asm("r0") = (u32)slots;
+                register u32 primary_base asm("r0") = (u32)(uintptr_t)slots;
                 register s32 *primary asm("r4");
                 register u32 secondary_base asm("r0");
                 register s32 *secondary asm("r3");
                 register u8 *input_base asm("r0");
                 u8 *entry;
                 asm volatile("" : "+r"(primary_base) : "r"(saved_cursor));
-                primary = (s32 *)(offset + primary_base);
+                primary = (s32 *)(uintptr_t)(offset + primary_base);
                 asm volatile("" : "+r"(primary));
                 secondary_base = 0x020315DC;
                 asm volatile("" : "+r"(secondary_base) : "r"(primary));
-                secondary = (s32 *)(offset + secondary_base);
+                secondary = (s32 *)(uintptr_t)(offset + secondary_base);
                 asm volatile("" : "+r"(secondary));
                 asm volatile("" : : "r"(saved_cursor));
                 input_base = (u8 *)*saved_cursor;
                 asm volatile("" : "+r"(input_base) : "r"(i));
                 i <<= 2;
                 asm volatile("" : "+r"(i));
-                i += (u32)input_base;
-                entry = (u8 *)i;
+                i += (u32)(uintptr_t)input_base;
+                entry = (u8 *)(uintptr_t)i;
 
                 {
                     register u32 value asm("r1");

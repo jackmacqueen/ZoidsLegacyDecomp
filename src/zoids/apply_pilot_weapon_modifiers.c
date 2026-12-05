@@ -12,12 +12,9 @@ void ApplyPilotWeaponModifiers(void *unit_arg, void *pilot_arg, void *auxiliary_
     register void *pilot asm("r6") = pilot_arg;
     register void *auxiliary_pilot asm("r9") = auxiliary_pilot_arg;
     register void *weapon_stats asm("r5") = weapon_stats_arg;
-    register s16 accuracy_bonus_percent asm("r4");
+    register s16 accuracy_bonus_percent;
     s32 delta;
     u8 effective_pilot_level;
-
-    asm volatile(""
-        : "+r"(unit), "+r"(pilot), "+r"(auxiliary_pilot), "+r"(weapon_stats));
 
     if (pilot == 0) {
         return;
@@ -51,50 +48,28 @@ void ApplyPilotWeaponModifiers(void *unit_arg, void *pilot_arg, void *auxiliary_
     }
     accuracy_bonus_percent = M2C_FIELD(pilot, u16 *, 0x3A);
 #define APPLY_STAT(ID, OP) do {                                             \
-        delta = FindAbilityValue(pilot, (ID), M2C_FIELD(weapon_stats, s32 *, 4));       \
-        asm volatile(                                                       \
-            "lsl %0, %0, #16\n"                                           \
-            "asr %0, %0, #16\n"                                           \
-            OP " %0, %0, %1\n"                                            \
-            "lsl %0, %0, #16\n"                                           \
-            "lsr %0, %0, #16"                                             \
-            : "+r"(accuracy_bonus_percent)                                                   \
-            : "r"(delta));                                                 \
+        delta = FindAbilityValue(pilot, (ID), M2C_FIELD(weapon_stats, s32 *, 4)); \
+        accuracy_bonus_percent = (s16)(accuracy_bonus_percent OP delta);    \
     } while (0)
-    APPLY_STAT(PILOT_ABILITY_RANGED_ACCURACY_PENALTY, "sub");
-    APPLY_STAT(PILOT_ABILITY_MELEE_ACCURACY_PENALTY, "sub");
-    APPLY_STAT(PILOT_ABILITY_MELEE_ACCURACY_BONUS, "add");
-    APPLY_STAT(0x19, "sub");
-    APPLY_STAT(0x1A, "sub");
-    APPLY_STAT(PILOT_ABILITY_MISSILE_ACCURACY_PENALTY, "sub");
-    APPLY_STAT(PILOT_ABILITY_LASER_ACCURACY_PENALTY, "sub");
-    APPLY_STAT(PILOT_ABILITY_PARTICLE_ACCURACY_PENALTY, "sub");
-    APPLY_STAT(PILOT_ABILITY_BALLISTIC_ACCURACY_PENALTY, "sub");
-    APPLY_STAT(0x22, "add");
-    APPLY_STAT(0x23, "add");
-    APPLY_STAT(PILOT_ABILITY_MISSILE_ACCURACY_BONUS, "add");
-    APPLY_STAT(PILOT_ABILITY_LASER_ACCURACY_BONUS, "add");
-    APPLY_STAT(PILOT_ABILITY_PARTICLE_ACCURACY_BONUS, "add");
+    APPLY_STAT(PILOT_ABILITY_RANGED_ACCURACY_PENALTY, -);
+    APPLY_STAT(PILOT_ABILITY_MELEE_ACCURACY_PENALTY, -);
+    APPLY_STAT(PILOT_ABILITY_MELEE_ACCURACY_BONUS, +);
+    APPLY_STAT(0x19, -);
+    APPLY_STAT(0x1A, -);
+    APPLY_STAT(PILOT_ABILITY_MISSILE_ACCURACY_PENALTY, -);
+    APPLY_STAT(PILOT_ABILITY_LASER_ACCURACY_PENALTY, -);
+    APPLY_STAT(PILOT_ABILITY_PARTICLE_ACCURACY_PENALTY, -);
+    APPLY_STAT(PILOT_ABILITY_BALLISTIC_ACCURACY_PENALTY, -);
+    APPLY_STAT(0x22, +);
+    APPLY_STAT(0x23, +);
+    APPLY_STAT(PILOT_ABILITY_MISSILE_ACCURACY_BONUS, +);
+    APPLY_STAT(PILOT_ABILITY_LASER_ACCURACY_BONUS, +);
+    APPLY_STAT(PILOT_ABILITY_PARTICLE_ACCURACY_BONUS, +);
 #undef APPLY_STAT
     delta = FindAbilityValue(pilot, PILOT_ABILITY_BALLISTIC_ACCURACY_BONUS, M2C_FIELD(weapon_stats, s32 *, 4));
-    asm volatile(
-        "lsl %0, %0, #16\n"
-        "asr %0, %0, #16\n"
-        "add %0, %0, %1"
-        : "+r"(accuracy_bonus_percent)
-        : "r"(delta));
+    accuracy_bonus_percent = (s16)(accuracy_bonus_percent + delta);
     {
-        register s32 result asm("r0");
-        asm volatile(
-            "movs r1, #12\n"
-            "ldrsh r0, [r5, r1]\n"
-            "lsl %1, %1, #16\n"
-            "asr %1, %1, #16\n"
-            "add r1, %1, #0\n"
-            "bl func_080E522C"
-            : "=r"(result), "+r"(accuracy_bonus_percent)
-            :
-            : "r1", "r2", "r3", "lr", "cc", "memory");
+        s32 result = ScaleByPercent(M2C_FIELD(weapon_stats, s16 *, 0xC), accuracy_bonus_percent);
         M2C_FIELD(weapon_stats, s16 *, 0xC) = (u16) M2C_FIELD(weapon_stats, s16 *, 0xC) + result;
     }
     {
@@ -104,17 +79,7 @@ void ApplyPilotWeaponModifiers(void *unit_arg, void *pilot_arg, void *auxiliary_
         }
     }
     if (auxiliary_pilot != 0) {
-        register s32 result asm("r0");
-        asm volatile(
-            "movs r1, #10\n"
-            "ldrsh r0, [r5, r1]\n"
-            "mov r2, r9\n"
-            "movs r3, #44\n"
-            "ldrsh r1, [r2, r3]\n"
-            "bl func_080E522C"
-            : "=r"(result)
-            :
-            : "r1", "r2", "r3", "lr", "cc", "memory");
+        s32 result = ScaleByPercent(M2C_FIELD(weapon_stats, s16 *, 0xA), M2C_FIELD(auxiliary_pilot, s16 *, 0x2C));
         M2C_FIELD(weapon_stats, s16 *, 0xA) = (u16) M2C_FIELD(weapon_stats, s16 *, 0xA) + result;
     }
     if (M2C_FIELD(weapon_stats, s16 *, 0x10) != 0) {

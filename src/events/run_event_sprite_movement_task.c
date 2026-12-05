@@ -1,7 +1,7 @@
 #include "m2c_prelude.h"
 #include "event_script.h"
 
-extern struct EventSpritePositionView *gEventSprites[] asm("D_02031940");
+extern u32 gEventSprites[] asm("D_02031940");
 extern struct EventSpriteMovementState gEventSpriteMovementStates[] asm("D_02031840");
 
 void YieldTaskForUpdates(s32) asm("func_080ED17C");
@@ -28,10 +28,10 @@ void RunEventSpriteMovementTask(void) {
                     if ((s16)movement->x_accumulator > (duration_updates = movement->duration_updates)) {
                         do {
                             if (movement->x_decreases == 0) {
-                                sprite = gEventSprites[sprite_slot];
+                                sprite = (struct EventSpritePositionView *)(uintptr_t)gEventSprites[sprite_slot];
                                 next_position = sprite->x + 1;
                             } else {
-                                sprite = gEventSprites[sprite_slot];
+                                sprite = (struct EventSpritePositionView *)(uintptr_t)gEventSprites[sprite_slot];
                                 next_position = sprite->x - 1;
                             }
                             sprite->x = next_position;
@@ -42,10 +42,10 @@ void RunEventSpriteMovementTask(void) {
                     if ((s16)movement->y_accumulator > duration_updates) {
                         do {
                             if (movement->y_decreases == 0) {
-                                sprite = gEventSprites[sprite_slot];
+                                sprite = (struct EventSpritePositionView *)(uintptr_t)gEventSprites[sprite_slot];
                                 next_position = sprite->y + 1;
                             } else {
-                                sprite = gEventSprites[sprite_slot];
+                                sprite = (struct EventSpritePositionView *)(uintptr_t)gEventSprites[sprite_slot];
                                 next_position = sprite->y - 1;
                             }
                             sprite->y = next_position;

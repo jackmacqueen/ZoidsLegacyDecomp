@@ -1,6 +1,6 @@
 #include "m2c_prelude.h"
 #include "window.h"
-M2C_UNK FormatNumberText() asm("func_08098284");
+M2C_UNK FormatNumberText(M2C_UNK, u8, u8, s32) asm("func_08098284");
 void *GetWindow(u8) asm("func_809716C");
 M2C_UNK BringWindowToFront(u8) asm("func_80971AC");
 M2C_UNK DrawWindowText(void *, M2C_UNK) asm("func_08097DA8");
@@ -10,7 +10,7 @@ void PrintWindowNumber(M2C_UNK value, u8 digit_width, u8 text_color, u8 format_f
     u8 saved_window_id = (u8) window_id;
     s32 number_text_buffer = 0x02021676;
     void *window;
-    FormatNumberText(value, digit_width, format_flags);
+    FormatNumberText(value, digit_width, format_flags, number_text_buffer);
     window = GetWindow(saved_window_id);
     WINDOW_FIELD(window, u8, text_color) = text_color;
     DrawWindowText(window, number_text_buffer);

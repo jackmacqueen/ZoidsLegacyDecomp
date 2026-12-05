@@ -7,7 +7,7 @@ extern u8 gFieldEventActive asm("D_02030664");
 extern u16 gFieldActorCommandQueues[] asm("D_02030668");
 extern u32 gGameMode;
 extern u8 gEventSpriteMovementStates[][16] asm("D_02031840");
-extern u32 *gEventSprites[] asm("D_02031940");
+extern u32 gEventSprites[] asm("D_02031940");
 extern u32 gBattleUnitSprites[][6] asm("D_02032E8C");
 extern u8 gBattleUnitSpriteMotionStates[][6] asm("D_02032EEC");
 extern u8 gFieldCameraMoveActive asm("D_02031749");
@@ -28,7 +28,7 @@ s32 EventWaitForSceneActions(u8 script_slot) asm("func_080A09C8");
 s32 EventWaitForSceneActions(u8 script_slot)
 {
     register u32 saved_script_slot asm("sl") = script_slot;
-    u32 finished_sprite_count;
+    u32 finished_sprite_count = 0;
     u32 finished_actor_or_unit_count;
     u32 game_mode;
 
@@ -52,13 +52,11 @@ retry:
 
         finished_sprite_count = 0;
         {
-            register u32 mask asm("r2") = 1;
-            register u32 **sprite_pointer_slot asm("r1") = gEventSprites;
+            u32 mask = 1;
+            u32 *sprite_pointer_slot = gEventSprites;
 
             do {
-                u32 *sprite;
-
-                sprite = *sprite_pointer_slot;
+                u32 *sprite = (u32 *)(uintptr_t)*sprite_pointer_slot;
                 if (sprite != 0 && ((*sprite & mask) == 0))
                     *sprite_pointer_slot = 0;
                 sprite_pointer_slot++;
@@ -68,14 +66,12 @@ retry:
 
         finished_sprite_count = 0;
         {
-            register u32 mask asm("r3") = 4;
-            register u8 *sprite_movement_state asm("r2") = &gEventSpriteMovementStates[0][0];
-            register u32 **sprite_pointer_slot asm("r1") = gEventSprites;
+            u32 mask = 4;
+            u8 *sprite_movement_state = &gEventSpriteMovementStates[0][0];
+            u32 *sprite_pointer_slot = gEventSprites;
 
             do {
-                u32 *sprite;
-
-                sprite = *sprite_pointer_slot;
+                u32 *sprite = (u32 *)(uintptr_t)*sprite_pointer_slot;
                 if (sprite != 0) {
                     if ((*sprite & mask) == 0)
                         goto scan_done;
@@ -88,37 +84,11 @@ retry:
             } while (finished_sprite_count <= 15);
         }
     } else if (game_mode == GAME_MODE_BATTLE) {
-        finished_actor_or_unit_count = 0;
-        {
-            register u32 *unit_sprite_slots asm("r9") = &gBattleUnitSprites[0][0];
-            register u8 *unit_motion_states asm("r8") = &gBattleUnitSpriteMotionStates[0][0];
-mode9_loop:
-            {
-                register u32 unit_slot asm("r5");
-                register u32 unit_sprite_offset asm("r4");
-                register u32 side_index_carrier asm("r1");
-                register u32 side asm("r0");
-
-                unit_slot = ModuloUnsigned32(finished_actor_or_unit_count, 6);
-                unit_sprite_offset = unit_slot << 2;
-                side = DivideUnsigned32(finished_actor_or_unit_count, 6);
-                side_index_carrier = side << 1;
-                side_index_carrier += side;
-                side = side_index_carrier << 3;
-                unit_sprite_offset += side;
-                unit_sprite_offset += (u32)unit_sprite_slots;
-                if (*(u32 *)unit_sprite_offset == 0)
-                    goto mode9_next;
-                side = side_index_carrier << 1;
-                side = unit_slot + side;
-                side += (u32)unit_motion_states;
-                if (*(u8 *)side != 0)
-                    goto scan_done;
-            }
-mode9_next:
-            finished_actor_or_unit_count++;
-            if (finished_actor_or_unit_count <= 11)
-                goto mode9_loop;
+        for (finished_actor_or_unit_count = 0; finished_actor_or_unit_count <= 11; finished_actor_or_unit_count++) {
+            u32 unit_slot = ModuloUnsigned32(finished_actor_or_unit_count, 6);
+            u32 side = DivideUnsigned32(finished_actor_or_unit_count, 6);
+            if (gBattleUnitSprites[side][unit_slot] != 0 && gBattleUnitSpriteMotionStates[side][unit_slot] != 0)
+                goto scan_done;
         }
     }
 

@@ -1,13 +1,13 @@
 #include "m2c_prelude.h"
 extern u8 gBattleSetup[];
 M2C_UNK StartTask(s32, M2C_UNK) asm("func_08092D8C");                    /* extern */
-M2C_UNK ClearSpritePools() asm("func_8094330");                                /* extern */
+M2C_UNK ClearSpritePools(void) asm("func_08094330");                                /* extern */
 M2C_UNK ConfigureDisplayWindows(s32, s32, s32, s32, s32, s32, s32, s32) asm("func_0809538C"); /* extern */
 M2C_UNK InitializeWindowGraphics(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32) asm("func_08096FBC"); /* extern */
 M2C_UNK LoadBattleTerrainAndSkyGraphics(u8, s32, s32, s32, s32) asm("func_0809A848");          /* extern */
-M2C_UNK CreateBattleUnitSprites() asm("func_080BAC54");                                /* extern */
-M2C_UNK ResetBattleUnitPopupSlots() asm("func_080C9EE0");                                /* extern */
-M2C_UNK BiosCpuFastSet(M2C_UNK, M2C_UNK, s32) asm("func_80ECD28");           /* extern */
+M2C_UNK CreateBattleUnitSprites(void) asm("func_080BAC54");                                /* extern */
+M2C_UNK ResetBattleUnitPopupSlots(void) asm("func_080C9EE0");                                /* extern */
+M2C_UNK BiosCpuFastSet(uintptr_t, uintptr_t, u32) asm("func_080ECD28");           /* extern */
 
 void InitializeBattleFieldDisplay(void) asm("func_080BB940");
 

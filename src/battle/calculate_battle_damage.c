@@ -8,7 +8,7 @@ typedef struct {
     u32 unk8;
 } ConditionalDefenseEffect;
 
-extern struct EquipmentRecord *AcquireEquipmentStatBuffer(u32, u32, u32, u32) asm("func_080E669C");
+extern struct EquipmentRecord *AcquireEquipmentStatBuffer(void) asm("func_080E669C");
 extern void ReleaseEquipmentStatBuffer(void) asm("func_080E66B8");
 extern void BuildBattleEquipmentStats(u32, u32, u32, u32, struct EquipmentRecord *) asm("func_080E8C90");
 extern u8 FindBattleEffect(u8, u8, s32) asm("func_080BF464");
@@ -49,19 +49,9 @@ s16 CalculateBattleDamage(u32 attacker_side_arg, u32 attacker_unit_slot_arg, u32
     direct_hit_input = (u8)direct_hit_input;
     direct_hit = direct_hit_input;
     action_index_saved = action_index;
-    equipment_stats = AcquireEquipmentStatBuffer(target_side_input, target_unit_slot_input, direct_hit_input, action_index);
+    equipment_stats = AcquireEquipmentStatBuffer();
     target_unit = gBattleState + target_side * 0x1380 + target_unit_slot * 0x270;
-    asm volatile(
-        "str r7, [sp]\n"
-        "add r0, r4, #0\n"
-        "add r1, r5, #0\n"
-        "add r2, r6, #0\n"
-        "ldr r3, [sp, #12]\n"
-        "bl func_080E8C90"
-        : "=m"(outgoing)
-        : "r"(attacker_side), "r"(attacker_unit_slot), "r"(equipment_slot), "r"(equipment_stats),
-          "m"(action_index_saved)
-        : "r0", "r1", "r2", "r3", "lr", "cc", "memory");
+    BuildBattleEquipmentStats(attacker_side, attacker_unit_slot, equipment_slot, action_index, equipment_stats);
 
     if (FindBattleEffect(attacker_side, attacker_unit_slot, BATTLE_EFFECT_MELEE_ANTI_AIR_BONUS) != 0xFF &&
         (equipment_stats->attributes & WEAPON_MELEE) != 0 &&
@@ -150,17 +140,7 @@ s16 CalculateBattleDamage(u32 attacker_side_arg, u32 attacker_unit_slot_arg, u32
                 register u32 scratch_r1 asm("r1");
 
                 {
-                    register u32 entry_offset asm("r0");
-
-                    asm volatile("ldr %0, [pc, #120]"
-                                 : "=r"(scratch_r1));
-                    scratch_r1 += target_unit_slot;
-                    scratch_r1 += row_offset;
-                    entry_offset = index << 1;
-                    entry_offset += index;
-                    entry_offset <<= 2;
-                    entry_offset += 0xE4;
-                    entry = (ConditionalDefenseEffect *)(scratch_r1 + entry_offset);
+                    entry = (ConditionalDefenseEffect *)(target_unit + 0xE4 + index * 12);
                 }
                 {
                     scratch_r1 = entry->kind_flags;
@@ -204,12 +184,7 @@ s16 CalculateBattleDamage(u32 attacker_side_arg, u32 attacker_unit_slot_arg, u32
 
             entry_offset *= stride;
             {
-                register u8 *table_base asm("r3") = gBattleState;
-                register u32 table_offset asm("r4") = 0xA084;
-                register u8 *table asm("r0");
-
-                table = table_base + table_offset;
-                entry = entry_offset + (u32)table;
+                entry = gBattleState + 0xA084 + entry_offset;
             }
             {
                 register u32 sum asm("r0") = defense_total << 16;

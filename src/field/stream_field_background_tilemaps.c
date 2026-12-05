@@ -93,9 +93,7 @@ void StreamFieldBackgroundTilemaps(void)
                 } else {
                     tile_x_value = scroll[layer].x + 0x1F;
                 }
-                asm volatile("lsl %1, %1, #16\n\t"
-                             "lsr %0, %1, #16"
-                             : "=r"(tile_x_home), "+r"(tile_x_value));
+                tile_x_home = (u16)tile_x_value;
 
                 {
                     register s16 *scroll_y_ptr asm("r0");
@@ -103,7 +101,7 @@ void StreamFieldBackgroundTilemaps(void)
                     register s32 loaded_y asm("r4");
 
                     scroll_y_ptr = (s16 *)((u8 *)scroll + 2);
-                    scroll_y_ptr = (s16 *)((layer << 2) + (u32)scroll_y_ptr);
+                    scroll_y_ptr = (s16 *)((layer << 2) + (uintptr_t)scroll_y_ptr);
                     edge_cell = 0;
                     {
                         register s32 sign_tmp asm("r1");
@@ -111,9 +109,7 @@ void StreamFieldBackgroundTilemaps(void)
                         tile_x = sign_tmp >> 16;
                     }
                     zero = 0;
-                    asm volatile("ldrsh %0, [%1, %2]"
-                                 : "=r"(loaded_y)
-                                 : "r"(scroll_y_ptr), "r"(zero));
+                    loaded_y = *scroll_y_ptr;
                     scroll_y = loaded_y;
                 }
                 {
@@ -239,9 +235,7 @@ void StreamFieldBackgroundTilemaps(void)
             delta = raw_delta;
             {
                 register s32 recomputed_next asm("r4");
-                asm volatile("add %0, %1, #1"
-                             : "=r"(recomputed_next)
-                             : "r"(layer));
+                recomputed_next = layer + 1;
                 next_layer = recomputed_next;
             }
             if (delta != 0) {
@@ -274,9 +268,7 @@ void StreamFieldBackgroundTilemaps(void)
                     tile_y_value = *y_ptr + 0x15;
                 }
 
-                asm volatile("lsl %0, %0, #16\n\t"
-                             "lsr %0, %0, #16"
-                             : "+r"(tile_y_value));
+                tile_y_value = (u16)tile_y_value;
                 edge_cell = 0;
                 {
                     register s32 signed_scroll_x asm("r1");
@@ -285,9 +277,7 @@ void StreamFieldBackgroundTilemaps(void)
 
                     signed_scroll_x = scroll_x_raw << 16;
                     shifted_tile_y = tile_y_value << 16;
-                    asm volatile("add %0, %1, #1"
-                                 : "=r"(recomputed_next)
-                                 : "r"(layer));
+                    recomputed_next = layer + 1;
                     next_layer = recomputed_next;
                     mask = signed_scroll_x >> 16;
                     tile_y = shifted_tile_y >> 16;

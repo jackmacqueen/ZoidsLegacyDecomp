@@ -64,9 +64,9 @@ void InitializeFieldActorSprites(struct FieldActor *actor)
         descriptor_base = gFieldActorSpriteDefinitions;
         model_id_copy = model_id_value;
         entry_addr = model_id_copy << 4;
-        entry_addr += (u32)descriptor_base;
-        entry = (struct FieldActorSpriteDefinition *)entry_addr;
-        frame_table = entry->frame_table;
+        entry_addr += (u32)(uintptr_t)descriptor_base;
+        entry = (struct FieldActorSpriteDefinition *)(uintptr_t)entry_addr;
+        frame_table = (void *)(uintptr_t)entry->frame_table;
 
         comparison = (void *)0x0827A0C4;
         descriptor = descriptor_base;
@@ -97,7 +97,7 @@ void InitializeFieldActorSprites(struct FieldActor *actor)
             world_y_pixels += 0xFF;
         }
         world_y_pixels = (world_y_pixels << 8) >> 16;
-        actor->sprite = CreateSpriteFromTable(descriptor, model_id, animation_index, world_x_pixels, world_y_pixels,
+        actor->sprite = (u32)(uintptr_t)CreateSpriteFromTable(descriptor, model_id, animation_index, world_x_pixels, world_y_pixels,
             tile_offset, palette_bank,
             actor->behavior != FIELD_ACTOR_MAP_INTERACTION ? (void *)0x004410E0 : (void *)0x004410D0, 0);
     } else {
@@ -119,7 +119,7 @@ void InitializeFieldActorSprites(struct FieldActor *actor)
 
             asm volatile("" :: "r"(selection_base));
             selection_base += selection_addend;
-            palette_override_definition->palette = (void *)alternate_palettes[*selection_base];
+            palette_override_definition->palette = (u32)alternate_palettes[*selection_base];
         }
         x_work = actor->world_x_fixed8;
         if (x_work < 0) {
@@ -132,7 +132,7 @@ void InitializeFieldActorSprites(struct FieldActor *actor)
             world_y_pixels += 0xFF;
         }
         world_y_pixels = (world_y_pixels << 8) >> 16;
-        actor->sprite = CreateSpriteFromTable(palette_override_definition, 0, animation_index, world_x_pixels, world_y_pixels,
+        actor->sprite = (u32)(uintptr_t)CreateSpriteFromTable(palette_override_definition, 0, animation_index, world_x_pixels, world_y_pixels,
             actor->actor_id << 4, actor->actor_id,
             actor->behavior != FIELD_ACTOR_MAP_INTERACTION ? (void *)0x004410E0 : (void *)0x004410D0, 0);
     }
@@ -162,37 +162,38 @@ void InitializeFieldActorSprites(struct FieldActor *actor)
         world_y_pixels = (world_y_pixels << 8) >> 16;
         secondary_sprite = CreateSprite(secondary_frame_table_addr, secondary_animation_table_addr, 0, world_x_pixels, world_y_pixels,
             0x3B2, 0xF, 0x11C8, 0);
-        actor->secondary_sprite = secondary_sprite;
+        actor->secondary_sprite = (u32)(uintptr_t)secondary_sprite;
         secondary_sprite->offset_y += 0xE;
     } else {
         actor->secondary_sprite = 0;
     }
 
     if (actor->behavior != FIELD_ACTOR_STATIONARY) {
+        struct FieldActorSpriteOffsetView *actor_sprite = (struct FieldActorSpriteOffsetView *)(uintptr_t)actor->sprite;
         if (actor->behavior == FIELD_ACTOR_MAP_INTERACTION) {
-            actor->sprite->offset_y = 8;
+            actor_sprite->offset_y = 8;
         } else if ((u8)(actor->model_id - 0x69) > 2 && actor->model_id != 0x6E &&
                    actor->model_id != 0x6F) {
             if (actor->model_id == 0x6C || actor->model_id == 0x8D ||
                 actor->model_id == 0x8E) {
                 if (actor->behavior != FIELD_ACTOR_NO_REGULAR_UPDATES) {
-                    actor->sprite->offset_y = 0xFFF0;
+                    actor_sprite->offset_y = 0xFFF0;
                 }
             } else if (actor->behavior != FIELD_ACTOR_DIRECTION_OFFSET) {
                 if (actor->model_id != FIELD_ACTOR_ALTERNATE_PALETTE_MODEL) {
-                    actor->sprite->offset_y -= 2;
+                    actor_sprite->offset_y -= 2;
                 } else {
-                    actor->sprite->offset_y += 2;
+                    actor_sprite->offset_y += 2;
                 }
             } else {
-                struct FieldActorSpriteOffsetView *sprite = actor->sprite;
+                struct FieldActorSpriteOffsetView *sprite = actor_sprite;
                 s32 direction_component_fixed8 = gFieldActorDirectionVectors[actor->requested_direction][0];
 
                 if (direction_component_fixed8 < 0) {
                     direction_component_fixed8 += 0xF;
                 }
                 sprite->offset_x -= direction_component_fixed8 >> 4;
-                sprite = actor->sprite;
+                sprite = actor_sprite;
                 direction_component_fixed8 = gFieldActorDirectionVectors[actor->requested_direction][1];
                 if (direction_component_fixed8 < 0) {
                     direction_component_fixed8 += 0xF;

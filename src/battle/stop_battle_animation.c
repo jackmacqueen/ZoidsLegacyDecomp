@@ -1,6 +1,6 @@
 #include "m2c_prelude.h"
 #include "battle_animation.h"
-void DestroySpriteGroup(void) asm("func_8095114");
+void DestroySpriteGroup(void *) asm("func_08095114");
 u8 GetBattleScanlineWindowPhase(void) asm("func_080D1E38");
 void StopBattleScanlineWindow(void) asm("func_080D1D5C");
 s32 IsBattleBackgroundShakeFinished(void) asm("func_080D222C");
@@ -17,7 +17,7 @@ void StopBattleAnimation(void) {
     arr = (s32 *)(p + 0x20);
     do {
         if (arr[var_r4] != 0) {
-            DestroySpriteGroup();
+            DestroySpriteGroup((void *)(uintptr_t)arr[var_r4]);
         }
         var_r4 += 1;
     } while ((u32) var_r4 <= 0xF);

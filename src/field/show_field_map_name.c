@@ -13,7 +13,7 @@ void YieldTaskForUpdates(s32) asm("func_080ED17C");
 extern u8 gFieldMapNameTextBuffer[] asm("D_02030564");
 extern u8 gFieldMapNameNumberTextBuffer[] asm("D_020305E4");
 extern struct FieldMapNameGroupView gFieldMapDefinitions[] asm("D_087C4434");
-extern const void *gFieldMapGroupNames[] asm("D_087EF4E0");
+extern u32 gFieldMapGroupNames[] asm("D_087EF4E0");
 
 void ShowFieldMapName(s32 map_id) asm("func_0809E8CC");
 
@@ -27,7 +27,7 @@ void ShowFieldMapName(s32 map_id)
 
     map_group_id = gFieldMapDefinitions[selected_map_id].map_group_id;
     map_name_text = gFieldMapNameTextBuffer;
-    CopyString(map_name_text, gFieldMapGroupNames[map_group_id]);
+    CopyString(map_name_text, (const void *)(uintptr_t)gFieldMapGroupNames[map_group_id]);
     if ((u32)(selected_map_id - 0x49) <= 3) {
         AppendString(map_name_text, (void *)0x08103AC8);
         floor_number = selected_map_id - 0x48;

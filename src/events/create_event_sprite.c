@@ -1,7 +1,7 @@
 #include "m2c_prelude.h"
 #include "event_script.h"
 void *CreateSpriteFromTable(s32, u8, u8, s16, s32, s32, s32, s32, s32) asm("func_08094374");
-extern void *gEventSprites[] asm("D_02031940");
+extern u32 gEventSprites[] asm("D_02031940");
 extern u16 gEventSpriteResourceIds[] asm("D_020317DC");
 extern u16 gEventSpriteTileOffsets[] asm("D_020317FC");
 extern u16 gEventSpritePaletteBanks[] asm("D_0203181C");
@@ -29,7 +29,7 @@ loop_animation:
 hold_last_frame:
                 sprite_flags |= 0x10;
 create_sprite:
-                gEventSprites[sprite_slot] = CreateSpriteFromTable((s32)&gEventSpriteDefinitions,
+                gEventSprites[sprite_slot] = (u32)(uintptr_t)CreateSpriteFromTable((s32)&gEventSpriteDefinitions,
                     resource_id, animation_id, (s16)x_bits, (s16)y_bits,
                     gEventSpriteTileOffsets[resource_index], gEventSpritePaletteBanks[resource_index], sprite_flags, 0);
                 return;

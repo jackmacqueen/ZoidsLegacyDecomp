@@ -36,7 +36,7 @@ void DrawBattleGaugeFill(s32 fill_level, u8 *gauge_pixels) {
 
                     cursor[0] = (0xF0 & cursor[0]) | 3;
                     byte = cursor[4];
-                    asm volatile("add r0, r3, #0" : "=r"(value));
+                    value = 0xF0;
                     value &= byte;
                     pixel_mask = 10;
                     value |= pixel_mask;

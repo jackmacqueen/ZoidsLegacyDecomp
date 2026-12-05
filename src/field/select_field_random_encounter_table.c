@@ -15,12 +15,7 @@ u32 SelectFieldRandomEncounterTable(void) {
     register u8 *selected_table_index_address asm("r5");
     register u32 *movement_counters_address asm("r6");
     register volatile u16 *current_map_id_address asm("r3");
-    u32 current_map_id;
-
-    asm volatile(""
-                 : "=l"(current_map_id)
-                 :
-                 : "r0", "r1", "r2", "r3", "r4", "r5", "r6");
+    u32 current_map_id = 0;
     encounter_table_index = 0;
     encounter_table_bytes = gFieldMapDefinitions - 0xBB0;
     map_id_or_offset = *(u16 *)encounter_table_bytes;
@@ -42,9 +37,7 @@ loop:
             goto done;
         }
 compare:
-        asm volatile("ldrh %0, [%1, #0]"
-                     : "+r"(current_map_id)
-                     : "r"(current_map_id_address));
+        current_map_id = *current_map_id_address;
         if (map_id_or_offset != current_map_id) {
             goto loop;
         }
@@ -53,4 +46,5 @@ done:
     *selected_table_index_address = encounter_table_index;
     map_id_or_offset = 0;
     *movement_counters_address = map_id_or_offset;
+    return encounter_table_index;
 }

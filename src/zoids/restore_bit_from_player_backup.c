@@ -40,7 +40,7 @@ void RestoreBitFromPlayerBackup(void)
                 break;
             }
             scan = (u8 *)(pilot_slot * 0x40);
-            scan += (u32)backup_pilot_records;
+            scan += (uintptr_t)backup_pilot_records;
             backup_pilot = scan;
         } while (*scan != BIT_PILOT_ID);
     }
@@ -59,7 +59,7 @@ void RestoreBitFromPlayerBackup(void)
                 break;
             }
             scan = (u8 *)(pilot_slot * 0x40);
-            scan += (u32)current_pilot_table_or_destination;
+            scan += (uintptr_t)current_pilot_table_or_destination;
             current_pilot_destination = scan;
         } while (((*(u16 *)(scan + 2) & 0xFF00) >> 8) != BIT_PILOT_ID);
     }
@@ -81,14 +81,14 @@ void RestoreBitFromPlayerBackup(void)
             if (backup_pilot_source[1] != 0) {
                 register u8 *current_player_state asm("r4");
                 register u8 *backup_player_state asm("r3");
-                register u32 current_zoid_address asm("r0");
-                register u32 backup_zoid_address asm("r1");
+                uintptr_t current_zoid_address;
+                uintptr_t backup_zoid_address;
                 current_player_state = gCurrentPlayerState;
                 current_zoid_address = current_pilot_table_or_destination[1] * 0x70;
-                current_zoid_address += (u32)current_player_state;
+                current_zoid_address += (uintptr_t)current_player_state;
                 backup_player_state = gBackupPlayerState;
                 backup_zoid_address = backup_pilot_source[1] * 0x70;
-                backup_zoid_address += (u32)backup_player_state;
+                backup_zoid_address += (uintptr_t)backup_player_state;
                 current_zoid_address += 4;
                 backup_zoid_address += 4;
                 CopyBytes((void *)current_zoid_address,
@@ -97,7 +97,7 @@ void RestoreBitFromPlayerBackup(void)
                     register u8 *current_zoid_slot_header asm("r1");
                     register u16 current_zoid_flags asm("r2");
                     register u16 masked_current_zoid_flags asm("r0");
-                    current_zoid_slot_header = (u8 *)(current_pilot_table_or_destination[1] * 0x70 + (u32)current_player_state);
+                    current_zoid_slot_header = (u8 *)(current_pilot_table_or_destination[1] * 0x70 + (uintptr_t)current_player_state);
                     current_zoid_flags = *(u16 *)(current_zoid_slot_header + 8);
                     masked_current_zoid_flags = mask;
                     asm volatile("" : "+r"(masked_current_zoid_flags));

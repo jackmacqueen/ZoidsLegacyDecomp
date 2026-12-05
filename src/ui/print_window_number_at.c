@@ -3,7 +3,7 @@
 void *GetWindow(u8) asm("func_0809716C");                            /* extern */
 M2C_UNK BringWindowToFront(u8) asm("func_080971AC");                          /* extern */
 M2C_UNK DrawWindowText(void *, M2C_UNK) asm("func_08097DA8");             /* extern */
-M2C_UNK FormatNumberText(M2C_UNK, u8, u8) asm("func_08098284");             /* extern */
+M2C_UNK FormatNumberText(M2C_UNK, u8, u8, s32) asm("func_08098284");             /* extern */
 
 void PrintWindowNumberAt(M2C_UNK value, u8 digit_width, u8 text_color, u8 format_flags, u8 window_id, u16 column, u16 row) asm("func_0809844C");
 
@@ -15,7 +15,7 @@ void PrintWindowNumberAt(M2C_UNK value, u8 digit_width, u8 text_color, u8 format
     saved_window_id = (u8) window_id;
     number_text_buffer = (void *)0x02021676;
     asm volatile("" : "+r"(number_text_buffer));
-    FormatNumberText(value, digit_width, format_flags);
+    FormatNumberText(value, digit_width, format_flags, (s32)(uintptr_t)number_text_buffer);
     window = GetWindow(saved_window_id);
     WINDOW_FIELD(window, u16, text_column) = (u16) column;
     WINDOW_FIELD(window, u16, text_row) = (u16) row;

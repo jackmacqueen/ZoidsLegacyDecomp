@@ -11,6 +11,8 @@ void CreateWorldMapStructureSprite(void) {
     struct WorldMapStructureSpriteOffsetBitsView *structure_sprite;
     LoadSpriteGraphicsFromTable(graphics_table, (u8)(field_save_state[EVENT_COMMAND_OFFSET(EventFieldMapStateView, world_structure_kind)] + 11), WORLD_MAP_STRUCTURE_TILE_OFFSET, 10);
     structure_sprite = CreateSpriteFromTable((void *)WORLD_MAP_STRUCTURE_SPRITE_TABLE_ROM, 12, 4, field_save_state[EVENT_COMMAND_OFFSET(EventFieldMapStateView, world_structure_cell_x)] << 4, field_save_state[EVENT_COMMAND_OFFSET(EventFieldMapStateView, world_structure_cell_y)] << 4, WORLD_MAP_STRUCTURE_TILE_OFFSET, 10, 0x410c8, 0);
-    *(struct WorldMapStructureSpriteOffsetBitsView **)WORLD_MAP_STRUCTURE_SPRITE_RAM = structure_sprite;
-    structure_sprite->offset_y_bits = 0xfff8;
+    *(u32 *)WORLD_MAP_STRUCTURE_SPRITE_RAM = (u32)(uintptr_t)structure_sprite;
+    if (structure_sprite != 0) {
+        structure_sprite->offset_y_bits = 0xfff8;
+    }
 }

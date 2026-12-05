@@ -4,7 +4,7 @@
 extern u16 gFieldMapState asm("D_0202ECF4");
 extern u8 gFieldDecorationsEnabled[] asm("D_020324B1");
 extern u8 gFieldDecorationSpriteSlots[] asm("D_020324BB");
-extern void *gFieldDecorationSprites[] asm("D_020324E8");
+extern u32 gFieldDecorationSprites[] asm("D_020324E8");
 extern s32 gFieldCameraScrollOffsets[] asm("D_03000054");
 extern s16 gWorldMapDecorationPositions[] asm("D_087AFBB4");
 extern s16 gAlternateWorldMapDecorationPositions[] asm("D_087AFCB0");
@@ -12,8 +12,8 @@ extern struct FieldDecorationResourcePointerView gFieldDecorationGraphicsPointer
 extern struct FieldDecorationResourcePointerView gFieldDecorationPalettePointers[] asm("D_087AFB58");
 
 extern void QueueCopy(s32, s32, s32) asm("func_08095208");
-extern void DestroySprite(void *) asm("func_08094554");
-extern void *CreateSprite(s32, s32, u16, s32, s32, u16, u16, s32, s32) asm("func_08094484");
+extern void DestroySprite(u32) asm("func_08094554");
+extern u32 CreateSprite(s32, s32, u16, s32, s32, u16, u16, s32, s32) asm("func_08094484");
 
 void UpdateFieldMapDecorationSprites(void) asm("func_0809D734");
 
@@ -33,7 +33,7 @@ void UpdateFieldMapDecorationSprites(void)
 
     decoration_index = 0;
     if (decoration_index < decoration_count) {
-        void **sprite_slots = gFieldDecorationSprites;
+        u32 *sprite_slots = gFieldDecorationSprites;
         for (;;) {
             s16 *next_decoration_position;
             u32 next_decoration_index;
@@ -52,7 +52,7 @@ void UpdateFieldMapDecorationSprites(void)
 
                     sprite_slot = 0;
                     if (sprite_slots[sprite_slot] != 0) {
-                        register void **sprite_slots_scan asm("r1") = gFieldDecorationSprites;
+                        register u32 *sprite_slots_scan asm("r1") = gFieldDecorationSprites;
                         asm volatile("" : "+r"(sprite_slots_scan));
                         do {
                             sprite_slot++;
@@ -68,7 +68,7 @@ void UpdateFieldMapDecorationSprites(void)
                         asm volatile("" : "+r"(offset));
                         base = gFieldDecorationGraphicsPointers;
                         asm volatile("" : "+r"(base));
-                        QueueCopy((s32)*(void **)(offset + (s32)base),
+                        QueueCopy((s32)*(u32 *)(offset + (uintptr_t)base),
                             0x06010000 + ((sprite_slot * 16 + 0x200) << 5), 0x200);
                     }
                     {
@@ -78,15 +78,13 @@ void UpdateFieldMapDecorationSprites(void)
                         asm volatile("" : "+r"(offset));
                         base = gFieldDecorationPalettePointers;
                         asm volatile("" : "+r"(base));
-                        QueueCopy((s32)*(void **)(offset + (s32)base),
+                        QueueCopy((s32)*(u32 *)(offset + (uintptr_t)base),
                             ({
                                 register s32 destination asm("r1");
                                 register s32 destination_base asm("r3");
                                 destination = (12 - sprite_slot) << 5;
                                 destination_base = 0x05000200;
-                                asm volatile("add %0, %0, %1"
-                                    : "+r"(destination)
-                                    : "r"(destination_base));
+                                destination += destination_base;
                                 destination;
                             }), 0x20);
                     }
@@ -94,20 +92,10 @@ void UpdateFieldMapDecorationSprites(void)
                     {
                         register s32 x asm("r3");
                         register s32 y asm("r0");
-                        asm volatile(
-                            "mov r0, #2\n\t"
-                            "ldrsh %0, [%1, r0]"
-                            : "=r"(x)
-                            : "r"(decoration_position)
-                            : "r0");
+                        x = decoration_position[1];
                         x <<= 19;
                         x >>= 16;
-                        asm volatile(
-                            "mov r1, #4\n\t"
-                            "ldrsh %0, [%1, r1]"
-                            : "=r"(y)
-                            : "r"(decoration_position)
-                            : "r1");
+                        y = decoration_position[2];
                         y <<= 19;
                         y >>= 16;
                         sprite_slots[sprite_slot] = CreateSprite(0x0842558C, 0x08425598, 0,
@@ -127,14 +115,8 @@ void UpdateFieldMapDecorationSprites(void)
                     sprite_top_fixed8 = (decoration_position[2] - 2) * 0x800;
                     screen_bottom_fixed8 = gFieldCameraScrollOffsets[1] + 0xA000;
                     asm volatile("" : "+r"(sprite_top_fixed8), "+r"(screen_bottom_fixed8));
-                    asm volatile(
-                        "add r3, %2, #6\n\t"
-                        "mov %0, r3\n\t"
-                        "mov %1, %3\n\t"
-                        "add %1, #1"
-                        : "=r"(next_position_carrier), "=r"(next_index_carrier)
-                        : "r"(decoration_position), "r"(decoration_index)
-                        : "r3");
+                    next_position_carrier = decoration_position + 3;
+                    next_index_carrier = decoration_index + 1;
                     if (sprite_top_fixed8 < screen_bottom_fixed8)
                         goto visible;
                 }
@@ -143,13 +125,8 @@ void UpdateFieldMapDecorationSprites(void)
                     DestroySprite(sprite_slots[*decoration_sprite_slot]);
                     sprite_slots[*decoration_sprite_slot] = 0;
                     *decoration_sprite_slot = 0xFF;
-                    asm volatile(
-                        "add %2, #6\n\t"
-                        "mov %0, %2\n\t"
-                        "mov %1, %3\n\t"
-                        "add %1, #1"
-                        : "=r"(next_position_carrier), "=r"(next_index_carrier), "+r"(decoration_position)
-                        : "r"(decoration_index));
+                    next_position_carrier = decoration_position + 3;
+                    next_index_carrier = decoration_index + 1;
                 }
 visible:
                 next_decoration_position = next_position_carrier;
